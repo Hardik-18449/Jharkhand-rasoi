@@ -406,10 +406,10 @@ export default function Help() {
                       We'll respond within 24 hours
                     </p>
                     <a
-                      href="mailto:support@jharkhandrasoi.com"
+                      href="mailto:jharkhandrasoi@gmail.com"
                       className="text-sm text-primary hover:underline font-medium"
                     >
-                      support@jharkhandrasoi.com
+                      jharkhandrasoi@gmail.com
                     </a>
                   </div>
                 </div>
