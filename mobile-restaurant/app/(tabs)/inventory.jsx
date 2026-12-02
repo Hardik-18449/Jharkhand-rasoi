@@ -3,13 +3,14 @@
  * Menu (sections → items) with category / item stock toggles, "turn off" popup (specific hours / next business day /
  * custom date-time / manual) with local stock rules + auto-resume (same storage key as web), recommended toggle,
  * filters + header search; Add-ons and Combos lists with availability toggles and approval badges.
- * Creating / editing dishes, add-ons and combos stays on the web dashboard (deviation D2).
+ * "Add item" and tapping a dish open the native item editor (app/item/[id].jsx, web ItemDetailsPage).
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { ChevronDown, ChevronUp, Star, Minus, Plus, X } from "lucide-react-native";
+import { ChevronDown, ChevronUp, Star, Minus, Plus, X, Pencil } from "lucide-react-native";
 import Txt from "../../src/components/ui/Txt";
 import Spinner from "../../src/components/ui/Spinner";
 import AppImage from "../../src/components/ui/AppImage";
@@ -108,6 +109,7 @@ function mapItem(item, section) {
 
 export default function InventoryScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const [tab, setTab] = useState("menu");
   const [categories, setCategories] = useState([]);
   const [expanded, setExpanded] = useState([]);
@@ -129,6 +131,7 @@ export default function InventoryScreen() {
   const [picker, setPicker] = useState(null); // "date" | "time"
 
   useEffect(() => addAppListener("restaurantInventorySearch", (e) => setQuery(String(e?.detail?.query || ""))), []);
+  useEffect(() => addAppListener("foodsChanged", () => loadMenuRef.current?.()), []);
   useEffect(() => {
     localStore.setItem(STOCK_RULES_KEY, JSON.stringify(stockRules));
   }, [stockRules]);
@@ -160,6 +163,8 @@ export default function InventoryScreen() {
       setLoading(false);
     }
   }, []);
+  const loadMenuRef = React.useRef(loadMenu);
+  loadMenuRef.current = loadMenu;
 
   const loadAddonsCombos = useCallback(async () => {
     try {
@@ -382,10 +387,19 @@ export default function InventoryScreen() {
         {tab === "menu" ? (
           <>
             <Chips options={MENU_FILTERS} value={filter} onChange={setFilter} />
+            <Pressable onPress={() => router.push("/item/new")} style={styles.addItemBtn}>
+              <View style={styles.addItemIcon}>
+                <Plus size={22} color="#ea580c" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Txt weight={700} style={{ fontSize: 15, color: "#0f172a" }}>Add single item</Txt>
+                <Txt style={{ fontSize: 12, color: "#64748b" }}>Manually enter item details, images, and variants.</Txt>
+              </View>
+            </Pressable>
             {loading ? (
               <Spinner full />
             ) : visibleCategories.length === 0 ? (
-              <Txt style={styles.empty}>{categories.length ? "No items match this filter" : "Your menu is empty. Add dishes from the restaurant dashboard on the website."}</Txt>
+              <Txt style={styles.empty}>{categories.length ? "No items match this filter" : "Your menu is empty. Tap \"Add item\" to add your first dish."}</Txt>
             ) : (
               visibleCategories.map((c) => {
                 const open = expanded.includes(c.id);
@@ -407,7 +421,7 @@ export default function InventoryScreen() {
                           return (
                             <View key={it.id} style={styles.itemRow}>
                               <AppImage src={it.image} style={styles.itemImg} width={160} />
-                              <View style={{ flex: 1 }}>
+                              <Pressable style={{ flex: 1 }} onPress={() => router.push({ pathname: "/item/[id]", params: { id: it.id, categoryId: it.categoryId } })}>
                                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                                   <View style={[styles.vegBox, { borderColor: it.isVeg ? palette.green600 : palette.red600 }]}><View style={[styles.vegDot, { backgroundColor: it.isVeg ? palette.green600 : palette.red600 }]} /></View>
                                   <Txt weight={600} numberOfLines={2} style={{ fontSize: 13, color: palette.gray900, flex: 1 }}>{it.name}</Txt>
@@ -418,7 +432,11 @@ export default function InventoryScreen() {
                                 {it.approvalStatus !== "approved" ? <Txt weight={700} style={[styles.approval, { backgroundColor: m.bg, color: m.fg, borderColor: m.border }]}>{m.label}</Txt> : null}
                                 {it.approvalStatus === "rejected" && it.rejectionReason ? <Txt style={{ fontSize: 11, color: palette.red600 }}>{it.rejectionReason}</Txt> : null}
                                 {!it.inStock && it.stockRule ? <Txt style={{ fontSize: 11, color: palette.amber600, marginTop: 2 }}>{ruleLabel(it.stockRule)}</Txt> : null}
-                              </View>
+                                <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 }}>
+                                  <Pencil size={12} color="#1d4ed8" />
+                                  <Txt weight={600} style={{ fontSize: 11, color: "#1d4ed8" }}>Edit item</Txt>
+                                </View>
+                              </Pressable>
                               <View style={{ alignItems: "center", gap: 6 }}>
                                 <Switch value={it.inStock} onValueChange={(v) => onToggle("item", c.id, it.id, v)} trackColor={{ true: "#86efac", false: palette.gray300 }} thumbColor={it.inStock ? palette.green600 : palette.white} />
                                 <Pressable onPress={() => toggleRecommend(c.id, it)} hitSlop={8}>
@@ -511,6 +529,8 @@ export default function InventoryScreen() {
 }
 
 const styles = StyleSheet.create({
+  addItemBtn: { flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: 16, backgroundColor: "#f8fafc", borderWidth: 1, borderColor: "#f1f5f9", marginBottom: 12 },
+  addItemIcon: { width: 48, height: 48, borderRadius: 12, backgroundColor: "#ffedd5", alignItems: "center", justifyContent: "center" },
   segment: { flexDirection: "row", marginHorizontal: 16, marginTop: 12, backgroundColor: palette.white, borderRadius: 12, padding: 4, borderWidth: 1, borderColor: palette.gray100 },
   segBtn: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 10 },
   segActive: { backgroundColor: rt.primarySoft },

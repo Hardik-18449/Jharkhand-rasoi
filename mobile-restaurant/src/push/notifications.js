@@ -24,14 +24,38 @@ Notifications.setNotificationHandler({
 
 let cachedDeviceToken = null;
 
-export async function ensureAndroidChannel() {
-  if (Platform.OS !== "android") return;
-  await Notifications.setNotificationChannelAsync("default", {
-    name: "New orders & updates",
-    importance: Notifications.AndroidImportance.MAX,
-    vibrationPattern: [0, 250, 250, 250],
-    lightColor: "#FEC600",
-  });
+/** Android channel for new-order pushes. The backend sends `new_order` pushes on this channel id; its sound
+ * (restaurant_order_ring.wav, bundled by the expo-notifications plugin into res/raw) rings even when the app is closed or in background. */
+export const NEW_ORDER_CHANNEL_ID = "new_orders";
+
+let channelsReady = null;
+export function ensureAndroidChannel() {
+  if (Platform.OS !== "android") return Promise.resolve();
+  if (!channelsReady) {
+    channelsReady = Promise.all([
+      Notifications.setNotificationChannelAsync("default", {
+        name: "Order updates",
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: "#FEC600",
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+      }),
+      Notifications.setNotificationChannelAsync(NEW_ORDER_CHANNEL_ID, {
+        name: "New order alerts",
+        description: "Rings for every new order request",
+        importance: Notifications.AndroidImportance.MAX,
+        sound: "restaurant_order_ring.wav",
+        vibrationPattern: [0, 600, 300, 600, 300, 600],
+        enableVibrate: true,
+        lightColor: "#FEC600",
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+        audioAttributes: { usage: Notifications.AndroidAudioUsage.NOTIFICATION_RINGTONE, contentType: Notifications.AndroidAudioContentType.SONIFICATION },
+      }),
+    ]).catch(() => {
+      channelsReady = null;
+    });
+  }
+  return channelsReady;
 }
 
 /** Ask permission (only when called — i.e. after login, like web's first registration) and get FCM token. */

@@ -491,34 +491,6 @@ export async function tryAutoAssign(orderId, options = {}) {
       })
     );
 
-    // 3. FCM Push for background/closed apps (asynchronous, non-blocking)
-    const notifyList = eligible.map(p => ({
-      ownerType: 'DELIVERY_PARTNER',
-      ownerId: p.partnerId,
-    }));
-    if (notifyList.length > 0) {
-      logger.info(`[FCM-Dispatch] Sending new_order push to ${notifyList.length} delivery partner(s) for order ${order._id}: [${notifyList.map(n => n.ownerId).join(', ')}]`);
-      void notifyOwnersUrgentlySafely(
-        notifyList,
-        {
-          title: '🚴 New Order Nearby!',
-          body: `Order #${order.order_id || order._id} is waiting. Be the first to accept!`,
-          sound: 'default',
-          data: {
-            type: 'new_order',
-            orderId: order._id.toString(),
-            orderMongoId: order._id?.toString?.() || '',
-            link: `/food/delivery/feed`,
-            targetUrl: `/food/delivery/feed`,
-          },
-        },
-      ).then(fcmResults => {
-        logger.info(`[FCM-Dispatch] new_order push results for order ${order._id}: ${JSON.stringify(fcmResults?.map?.(r => ({ success: r?.successCount, fail: r?.failureCount })) || 'void')}`);
-      }).catch(err => {
-        logger.warn(`Push notifications failed for batch: ${err?.message || err}`);
-      });
-    }
-
     // Record or refresh offers for every rider notified in this attempt.
     for (const p of eligible) {
       upsertPartnerOffer(order, {
@@ -534,6 +506,39 @@ export async function tryAutoAssign(orderId, options = {}) {
     order.dispatch.deliveryPartnerId = null;
     order.markModified('dispatch.offeredTo');
     await order.save();
+
+    // 3. FCM Push for background/closed apps (asynchronous, non-blocking).
+    // Sent only after the offers above are saved, to the same eligible riders that got the socket offer, so a rider
+    // who opens the app from this push gets the offer back from resync (pending_offers needs the saved "offered" entry).
+    const notifyList = eligible.map(p => ({
+      ownerType: 'DELIVERY_PARTNER',
+      ownerId: p.partnerId,
+    }));
+    if (notifyList.length > 0) {
+      logger.info(`[FCM-Dispatch] Sending new_order push to ${notifyList.length} delivery partner(s) for order ${order._id}: [${notifyList.map(n => n.ownerId).join(', ')}]`);
+      void notifyOwnersUrgentlySafely(
+        notifyList,
+        {
+          title: '🚴 New Order Nearby!',
+          body: `Order #${order.order_id || order._id} is waiting. Be the first to accept!`,
+          sound: 'default',
+          androidChannelId: 'new_orders',
+          androidSound: 'alert',
+          data: {
+            type: 'new_order',
+            orderId: order._id.toString(),
+            orderMongoId: order._id?.toString?.() || '',
+            link: `/food/delivery/feed`,
+            targetUrl: `/food/delivery/feed`,
+          },
+        },
+      ).then(fcmResults => {
+        logger.info(`[FCM-Dispatch] new_order push results for order ${order._id}: ${JSON.stringify(fcmResults?.map?.(r => ({ success: r?.successCount, fail: r?.failureCount })) || 'void')}`);
+      }).catch(err => {
+        logger.warn(`Push notifications failed for batch: ${err?.message || err}`);
+      });
+    }
+
 
     // Re-check in 60s if no one accepts
     await addOrderJob({

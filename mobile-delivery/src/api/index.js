@@ -88,8 +88,30 @@ export const deliveryAPI = {
     if (!token && !fcm) return Promise.resolve({ data: { success: true } });
     return deliveryClient.post(AUTH.LOGOUT, { ...(token ? { refreshToken: token } : {}), ...(fcm ? { fcmToken: fcm, platform } : {}) });
   },
-  updateProfileDetails: (payload) => deliveryClient.patch("/food/delivery/profile/details", payload ?? {}),
+  updateProfileDetails: (payload) => deliveryClient.patch("/food/delivery/profile/details", payload ?? {}).finally(clearMeCache),
   updateProfile: (payload) => deliveryClient.patch("/food/delivery/profile/bank-details", payload ?? {}),
+  /** POST /food/delivery/register — rider signup with uploaded document URLs (web SignupStep2). */
+  register: (data) => deliveryClient.post("/food/delivery/register", data ?? {}),
+  /** PATCH /food/delivery/profile — complete profile after OTP when the account already exists. */
+  completeProfile: (data) => deliveryClient.patch("/food/delivery/profile", data ?? {}).finally(clearMeCache),
+  /** Generic media upload (web uploadAPI.uploadMedia) — `file` is { uri, name, type }. Tries /uploads/image then /uploads/single. */
+  uploadMedia: async (file, options = {}) => {
+    let lastError = null;
+    for (const path of ["/uploads/image", "/uploads/single"]) {
+      const fd = new FormData();
+      fd.append("file", file);
+      if (options.folder) fd.append("folder", options.folder);
+      try {
+        return await deliveryClient.post(path, fd, { timeout: 300000 });
+      } catch (e) {
+        lastError = e;
+        if (e?.response?.status && e.response.status !== 404) throw e;
+      }
+    }
+    throw lastError;
+  },
+  /** PATCH /food/delivery/profile — multipart document/photo updates (web updateProfileMultipart). */
+  updateProfileMultipart: (formData) => deliveryClient.patch("/food/delivery/profile", formData, { timeout: 300000 }).finally(clearMeCache),
 
   saveFcmToken: (token, platform = "mobile") => {
     if (!token) return Promise.reject(new Error("FCM token is required"));

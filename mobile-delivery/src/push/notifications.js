@@ -24,14 +24,38 @@ Notifications.setNotificationHandler({
 
 let cachedDeviceToken = null;
 
-export async function ensureAndroidChannel() {
-  if (Platform.OS !== "android") return;
-  await Notifications.setNotificationChannelAsync("default", {
-    name: "New orders & updates",
-    importance: Notifications.AndroidImportance.MAX,
-    vibrationPattern: [0, 250, 250, 250],
-    lightColor: "#FEC600",
-  });
+/** Android channel for new-order pushes. The backend sends `new_order` pushes on this channel id; its sound
+ * (alert.mp3, bundled by the expo-notifications plugin into res/raw) rings even when the app is closed or in background. */
+export const NEW_ORDER_CHANNEL_ID = "new_orders";
+
+let channelsReady = null;
+export function ensureAndroidChannel() {
+  if (Platform.OS !== "android") return Promise.resolve();
+  if (!channelsReady) {
+    channelsReady = Promise.all([
+      Notifications.setNotificationChannelAsync("default", {
+        name: "Order updates",
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: "#FEC600",
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+      }),
+      Notifications.setNotificationChannelAsync(NEW_ORDER_CHANNEL_ID, {
+        name: "New order alerts",
+        description: "Rings for every new order request",
+        importance: Notifications.AndroidImportance.MAX,
+        sound: "alert.mp3",
+        vibrationPattern: [0, 600, 300, 600, 300, 600],
+        enableVibrate: true,
+        lightColor: "#FEC600",
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+        audioAttributes: { usage: Notifications.AndroidAudioUsage.NOTIFICATION_RINGTONE, contentType: Notifications.AndroidAudioContentType.SONIFICATION },
+      }),
+    ]).catch(() => {
+      channelsReady = null;
+    });
+  }
+  return channelsReady;
 }
 
 /** Ask permission (only when called — i.e. after login, like web's first registration) and get FCM token. */
@@ -82,12 +106,26 @@ function extractData(notification) {
   return { title: content.title || data.title || "Notification", body: content.body || data.message || data.body || "", data };
 }
 
+/* Offer opened from a push tap. On a cold start (app was closed) the home feed is not mounted yet when the tap is
+ * handled, so the request is kept here and consumed by the home tab on mount (the event alone would be lost). */
+let pendingOfferOpen = null;
+export function consumePendingOfferOpen() {
+  const p = pendingOfferOpen;
+  pendingOfferOpen = null;
+  return p && Date.now() - p.at < 5 * 60 * 1000 ? p : null;
+}
+
 export function routeForNotificationData(data = {}) {
   const orderId = data.orderMongoId || data.orderId || data.order_id;
   const type = String(data.type || data.category || "").toLowerCase();
   if (orderId && (!type || /order|delivery/.test(type))) {
     // web: delivery-open-order-modal → home feed shows that offer
-    setTimeout(() => dispatchAppEvent("delivery-open-order-modal", { orderId, orderMongoId: data.orderMongoId }), 300);
+    pendingOfferOpen = { orderId, orderMongoId: data.orderMongoId, at: Date.now() };
+    setTimeout(() => {
+      if (!pendingOfferOpen) return; // home tab already consumed it
+      pendingOfferOpen = null;
+      dispatchAppEvent("delivery-open-order-modal", { orderId, orderMongoId: data.orderMongoId });
+    }, 300);
     return "/(tabs)";
   }
   if (data.link && typeof data.link === "string" && data.link.startsWith("/")) return data.link.replace(/^\/food\/delivery/, "").replace(/^\/delivery/, "") || "/";

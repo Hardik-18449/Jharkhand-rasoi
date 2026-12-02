@@ -181,13 +181,19 @@ const buildMessagePayload = (payload = {}, token) => {
 
     message.data = data;
 
+    // New-order pushes go to the native apps' ringing "new_orders" channel (created at app start with the order
+    // ring sound) so they ring when the app is closed / in background. Everything else stays on "default".
+    const isNewOrderPush = String(data.type || '').toLowerCase() === 'new_order';
+    const androidChannelId = sanitizeString(payload.androidChannelId) || (isNewOrderPush ? 'new_orders' : 'default');
     message.android = {
         priority: 'high',
+        ...(isNewOrderPush ? { ttl: '120s' } : {}),
         notification: {
-            channel_id: 'default',
-            // sound: 'default',
+            channel_id: androidChannelId,
             default_vibrate_timings: true,
-            default_light_settings: true
+            default_light_settings: true,
+            ...(payload.androidSound ? { sound: sanitizeString(payload.androidSound) } : {}),
+            ...(isNewOrderPush ? { notification_priority: 'PRIORITY_MAX', visibility: 'PUBLIC' } : {})
         }
     };
 

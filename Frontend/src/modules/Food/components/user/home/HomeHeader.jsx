@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MapPin, ChevronDown, Search, Mic, Bell, CheckCircle2, Tag, Gift, AlertCircle, Clock, BellOff, Crown, X, IndianRupee } from 'lucide-react';
@@ -38,6 +38,31 @@ export default function HomeHeader({
 }) {
   const [internalPlaceholderIndex, setInternalPlaceholderIndex] = useState(0);
   const placeholderIndex = externalPlaceholderIndex ?? internalPlaceholderIndex;
+
+  // Over a banner image the header is white text and the search row is transparent;
+  // the search row only gets its yellow background once it is stuck to the top.
+  const onImage = pushSearchDown;
+  const searchRowRef = useRef(null);
+  const [isSearchStuck, setIsSearchStuck] = useState(false);
+
+  useEffect(() => {
+    if (!onImage) return;
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const top = searchRowRef.current?.getBoundingClientRect().top ?? 1;
+      setIsSearchStuck(top <= 0.5);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(check); };
+    check();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [onImage]);
+
+  const headerText = onImage ? 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]' : 'text-black';
 
   useEffect(() => {
     if (externalPlaceholderIndex !== undefined) return;
@@ -128,11 +153,11 @@ export default function HomeHeader({
             onClick={handleLocationClick}
           >
             <div className="flex-shrink-0 flex items-center justify-center">
-              <MapPin className="h-[26px] w-[26px] text-black" strokeWidth={2.5} />
+              <MapPin className={`h-[26px] w-[26px] ${onImage ? 'text-[#FEC600] drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]' : 'text-black'}`} strokeWidth={2.5} />
             </div>
             <div className="flex flex-col min-w-0">
               <div className="flex items-center gap-1">
-                <span className="text-[15px] sm:text-[16px] font-bold text-black truncate tracking-tight">
+                <span className={`text-[15px] sm:text-[16px] font-bold ${headerText} truncate tracking-tight`}>
                   {(() => {
                     const area = location?.area || location?.subLocality || location?.mainTitle || location?.neighborhood;
                     const city = (location?.city || "").toLowerCase();
@@ -164,10 +189,10 @@ export default function HomeHeader({
                     return location?.area || location?.city || "Select Location";
                   })()}
                 </span>
-                <ChevronDown className="h-[16px] w-[16px] text-black flex-shrink-0" strokeWidth={2.5} />
+                <ChevronDown className={`h-[16px] w-[16px] ${headerText} flex-shrink-0`} strokeWidth={2.5} />
               </div>
               
-              <span className="text-[11px] font-semibold text-black/80 uppercase truncate leading-tight mt-0.5">
+              <span className={`text-[11px] font-semibold ${onImage ? 'text-white/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]' : 'text-black/80'} uppercase truncate leading-tight mt-0.5`}>
                 {(() => {
                   const addr = location?.formattedAddress || location?.address || "";
                   if (addr && addr.length > 5 && addr !== "Select location") {
@@ -200,8 +225,8 @@ export default function HomeHeader({
 
             <Popover>
               <PopoverTrigger asChild>
-                <div className="h-8 w-8 relative flex items-center justify-center rounded-full bg-black/10 backdrop-blur-md border border-black/15 cursor-pointer active:scale-90 transition-all">
-                  <Bell className="h-4 w-4 text-black" />
+                <div className={`h-8 w-8 relative flex items-center justify-center rounded-full backdrop-blur-md cursor-pointer active:scale-90 transition-all ${onImage ? 'bg-white/20 border border-white/30' : 'bg-black/10 border border-black/15'}`}>
+                  <Bell className={`h-4 w-4 ${onImage ? 'text-white' : 'text-black'}`} />
                   {unreadCount > 0 && (
                     <span className={`absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full border animate-pulse ${vegMode ? 'bg-orange-400 border-[#00b09b]' : 'bg-orange-400 border-primary'}`} />
                   )}
@@ -255,11 +280,15 @@ export default function HomeHeader({
       </div>
 
       {/* Sticky Search Bar and Veg Toggle (Yellow Background, No Border Shadow) */}
-      <div id="home-header-search-row" className={`md:hidden sticky top-0 z-[60] w-full px-3 pt-2 pb-3 transition-all duration-300 ${pushSearchDown ? 'mt-[252px] sm:mt-[258px]' : 'mt-1 sm:mt-2'} bg-gradient-to-r from-amber-400 via-[#FEC600] to-yellow-400 rounded-b-[24px] sm:rounded-b-[28px]`}>
+      <div
+        id="home-header-search-row"
+        ref={searchRowRef}
+        className={`md:hidden sticky top-0 z-[60] w-full px-3 pt-2 pb-3 transition-all duration-300 ${pushSearchDown ? 'mt-[252px] sm:mt-[258px]' : 'mt-1 sm:mt-2'} ${onImage && !isSearchStuck ? 'bg-transparent' : 'bg-gradient-to-r from-amber-400 via-[#FEC600] to-yellow-400 rounded-b-[24px] sm:rounded-b-[28px]'}`}
+      >
         <div className="flex items-center gap-2.5 w-full max-w-lg mx-auto pointer-events-auto">
           {/* Search Bar (Clean without border shadow) */}
           <div
-            className="relative bg-white dark:bg-[#1a1a1a] rounded-2xl flex items-center px-3.5 cursor-pointer active:scale-[0.98] transition-all duration-300 flex-1 h-11"
+            className={`relative bg-white dark:bg-[#1a1a1a] rounded-2xl flex items-center px-3.5 cursor-pointer active:scale-[0.98] transition-all duration-300 flex-1 h-11 ${onImage ? 'shadow-lg' : ''}`}
             onClick={handleSearchFocus}
           >
             <Search className="h-[18px] w-[18px] text-black dark:text-white mr-2 shrink-0" strokeWidth={2.5} />
@@ -293,7 +322,7 @@ export default function HomeHeader({
 
           {/* Veg Toggle (Clean without border shadow) */}
           <div 
-            className="flex flex-col items-center justify-center cursor-pointer active:scale-95 transition-transform duration-300 shrink-0 px-2.5 bg-white dark:bg-[#1a1a1a] rounded-2xl py-1"
+            className={`flex flex-col items-center justify-center cursor-pointer active:scale-95 transition-transform duration-300 shrink-0 px-2.5 bg-white dark:bg-[#1a1a1a] rounded-2xl py-1 ${onImage ? 'shadow-lg' : ''}`}
             onClick={() => handleVegModeChange?.(!vegMode)}
           >
             <div className="text-[9px] font-black leading-tight text-gray-700 dark:text-gray-200 tracking-wider text-center drop-shadow-xs">

@@ -18,7 +18,7 @@ module.exports = {
     },
     android: {
       package: "com.jharkhandrasoi.user",
-      versionCode: 1,
+      versionCode: 2,
       googleServicesFile: "./google-services.json",
       adaptiveIcon: {
         foregroundImage: "./assets/android-icon-foreground.png",
@@ -29,11 +29,12 @@ module.exports = {
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.POST_NOTIFICATIONS",
-        "android.permission.READ_MEDIA_IMAGES",
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO",
         "android.permission.INTERNET",
       ],
+      // Play policy: no broad media access. expo-image-picker uses the system photo picker on Android 13+.
+      blockedPermissions: ["android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO"],
       config: {
         googleMaps: { apiKey: googleMapsApiKey },
       },
@@ -72,6 +73,18 @@ module.exports = {
             enableMinifyInReleaseBuilds: false,
             enableShrinkResourcesInReleaseBuilds: false,
           },
+        },
+      ],
+      [
+        // Android 12+ shows its own launch screen. Without this the system falls back to the launcher icon
+        // in a circle on the (dark-mode) black theme background — the "black circle" on app start.
+        "expo-splash-screen",
+        {
+          backgroundColor: "#ffffff",
+          image: "./assets/splash-icon.png",
+          imageWidth: 200,
+          resizeMode: "contain",
+          dark: { backgroundColor: "#ffffff", image: "./assets/splash-icon.png" },
         },
       ],
       "expo-font",

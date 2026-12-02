@@ -1,39 +1,37 @@
 /**
  * Explore tab — port of pages/restaurant/ExploreMore.jsx: restaurant card, delivery ON/OFF quick card, sections
  * (Manage outlet / Settings / Orders / Help / Finance), profile, logout, delete account.
- * Pages not yet native open the same page of the web dashboard in the browser (deviation D3, marked "Web").
+ * Every row opens a native screen (no web redirects).
  */
 import React, { useCallback, useEffect, useState } from "react";
-import { Image, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { Image, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Info, Clock, Settings, Ticket, Truck, MapPin, FileText, Star, MessageSquare, LifeBuoy, Edit, IndianRupee, Receipt, Building2, ChevronRight, LogOut, Trash2, ExternalLink, Bell, Shield, User } from "lucide-react-native";
+import { Info, Clock, Settings, Ticket, Truck, MapPin, FileText, Star, MessageSquare, LifeBuoy, Edit, IndianRupee, Receipt, Building2, ChevronRight, LogOut, Trash2, Bell, Shield, User } from "lucide-react-native";
 import Txt from "../../src/components/ui/Txt";
 import { restaurantAPI } from "../../src/api";
 import { clearModuleAuth, getCurrentUser, getModuleFcmToken } from "../../src/auth/session";
 import { addAppListener } from "../../src/utils/events";
 import { syncOnlineStatus } from "../../src/utils/onlineStatus";
 import { formatRestaurantAddress } from "../../src/components/RestaurantHeader";
-import { BACKEND_ORIGIN } from "../../src/config";
 import { toast } from "../../src/utils/toast";
 import { palette, rt, BOTTOM_NAV_HEIGHT } from "../../src/theme";
 
-const WEB = `${BACKEND_ORIGIN}/food/restaurant`;
 const SECTIONS = [
   {
     title: "Manage outlet",
     items: [
-      { label: "Outlet info", Icon: Info, web: "/outlet-info" },
-      { label: "Outlet timings", Icon: Clock, web: "/outlet-timings" },
-      { label: "Menu categories", Icon: Settings, web: "/menu-categories" },
-      { label: "Promo Codes", Icon: Ticket, web: "/promocodes" },
+      { label: "Outlet info", Icon: Info, route: "/outlet-info" },
+      { label: "Outlet timings", Icon: Clock, route: "/outlet-timings" },
+      { label: "Menu categories", Icon: Settings, route: "/menu-categories" },
+      { label: "Promo Codes", Icon: Ticket, route: "/promocodes" },
     ],
   },
   {
     title: "Settings",
     items: [
       { label: "Delivery settings", Icon: Truck, route: "/delivery-settings" },
-      { label: "Zone Setup", Icon: MapPin, web: "/zone-setup" },
+      { label: "Zone Setup", Icon: MapPin, route: "/zone-setup" },
       { label: "Notifications", Icon: Bell, route: "/notifications" },
     ],
   },
@@ -48,8 +46,8 @@ const SECTIONS = [
   {
     title: "Help",
     items: [
-      { label: "Support", Icon: LifeBuoy, web: "/help-centre/support" },
-      { label: "Share your feedback", Icon: Edit, web: "/share-feedback" },
+      { label: "Support", Icon: LifeBuoy, route: "/support" },
+      { label: "Share your feedback", Icon: Edit, route: "/share-feedback" },
       { label: "Terms & Conditions", Icon: FileText, route: "/terms" },
       { label: "Privacy Policy", Icon: Shield, route: "/privacy" },
     ],
@@ -57,9 +55,9 @@ const SECTIONS = [
   {
     title: "Finance",
     items: [
-      { label: "Payout", Icon: IndianRupee, web: "/hub-finance" },
-      { label: "Invoices", Icon: Receipt, web: "/hub-finance?tab=invoices" },
-      { label: "Bank details", Icon: Building2, web: "/update-bank-details" },
+      { label: "Payout", Icon: IndianRupee, route: "/hub-finance" },
+      { label: "Invoices", Icon: Receipt, route: "/hub-finance?tab=invoices" },
+      { label: "Bank details", Icon: Building2, route: "/bank-details" },
     ],
   },
 ];
@@ -111,10 +109,7 @@ export default function ExploreScreen() {
     }
   };
 
-  const open = (item) => {
-    if (item.route) router.push(item.route);
-    else if (item.web) Linking.openURL(`${WEB}${item.web}`);
-  };
+  const open = (item) => router.push(item.route);
 
   const signOut = async () => {
     setBusy(true);
@@ -158,7 +153,7 @@ export default function ExploreScreen() {
         <Txt weight={800} style={{ fontSize: 20, color: palette.gray900 }}>Explore more</Txt>
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: BOTTOM_NAV_HEIGHT + 48, gap: 14 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[rt.primary]} />}>
-        <Pressable onPress={() => Linking.openURL(`${WEB}/outlet-info`)} style={styles.restCard}>
+        <Pressable onPress={() => router.push("/outlet-info")} style={styles.restCard}>
           {cover ? <Image source={{ uri: cover }} style={styles.restImg} /> : <View style={[styles.restImg, { backgroundColor: rt.primarySoft, alignItems: "center", justifyContent: "center" }]}><Txt weight={800} style={{ fontSize: 22, color: rt.primary }}>{String(restaurant?.name || "R").charAt(0)}</Txt></View>}
           <View style={{ flex: 1 }}>
             <Txt weight={800} numberOfLines={1} style={{ fontSize: 16, color: palette.gray900 }}>{restaurant?.name || "Loading..."}</Txt>
@@ -186,14 +181,7 @@ export default function ExploreScreen() {
                   <it.Icon size={18} color={rt.primary} />
                 </View>
                 <Txt weight={500} style={{ fontSize: 14, color: palette.gray800, flex: 1 }}>{it.label}</Txt>
-                {it.web ? (
-                  <View style={styles.webTag}>
-                    <ExternalLink size={11} color={palette.gray500} />
-                    <Txt weight={600} style={{ fontSize: 10, color: palette.gray500 }}>Web</Txt>
-                  </View>
-                ) : (
-                  <ChevronRight size={16} color={palette.gray400} />
-                )}
+                <ChevronRight size={16} color={palette.gray400} />
               </Pressable>
             ))}
           </View>
@@ -210,7 +198,7 @@ export default function ExploreScreen() {
               {owner.phone ? <Txt style={{ fontSize: 12, color: palette.gray500 }}>{owner.phone}</Txt> : null}
               {owner.email && owner.email !== "N/A" ? <Txt style={{ fontSize: 12, color: palette.gray500 }}>{owner.email}</Txt> : null}
             </View>
-            <Pressable onPress={() => Linking.openURL(`${WEB}/edit-owner`)} hitSlop={8}>
+            <Pressable onPress={() => router.push("/edit-owner")} hitSlop={8}>
               <Txt weight={600} style={{ fontSize: 12, color: rt.primary }}>Edit</Txt>
             </Pressable>
           </View>
@@ -278,7 +266,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
   rowBorder: { borderTopWidth: 1, borderTopColor: palette.gray50 },
   rowIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: rt.primarySoft, alignItems: "center", justifyContent: "center" },
-  webTag: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: palette.gray100 },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", padding: 16 },
   dialog: { backgroundColor: palette.white, borderRadius: 20, padding: 20 },
   dBtn: { flex: 1, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center" },

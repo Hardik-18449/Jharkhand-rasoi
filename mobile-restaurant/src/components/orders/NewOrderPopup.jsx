@@ -3,7 +3,7 @@
  * Slide-to-accept uses PanResponder (web: pointer/touch tracking, accept at ≥45 % travel), countdown bar shrinks over 180 s.
  */
 import React, { useRef, useState } from "react";
-import { Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, View, Animated } from "react-native";
+import { Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, View, Animated, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Calendar, FileText, ChevronUp, ChevronDown, Utensils, Receipt, Minus, Plus, X, Volume2, VolumeX } from "lucide-react-native";
 import Txt from "../ui/Txt";
@@ -12,7 +12,7 @@ import { fonts, palette, rt } from "../../theme";
 export const REJECT_REASONS = ["Restaurant is too busy", "Item not available", "Outside delivery area", "Kitchen closing soon", "Technical issue", "Other reason"];
 
 const fmt = (seconds) => `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
-const HANDLE = 48;
+const HANDLE = 40;
 
 function AcceptSlider({ countdown, accepting, onAccept }) {
   const [width, setWidth] = useState(320);
@@ -50,7 +50,7 @@ function AcceptSlider({ countdown, accepting, onAccept }) {
         <Txt weight={600} style={{ color: palette.white, fontSize: 14 }}>{accepting ? "Accepting order..." : `Slide to accept (${fmt(countdown)})`}</Txt>
       </View>
       <Animated.View {...responder.current.panHandlers} style={[styles.handle, { transform: [{ translateX: x }] }]}>
-        <Txt weight={700} style={{ fontSize: 20, color: palette.blue600 }}>›</Txt>
+        <Txt weight={700} style={{ fontSize: 18, color: palette.gray900, lineHeight: 26 }}>›</Txt>
       </Animated.View>
     </View>
   );
@@ -58,6 +58,7 @@ function AcceptSlider({ countdown, accepting, onAccept }) {
 
 export default function NewOrderPopup({ visible, order, queueLength = 0, countdown, prepTime, setPrepTime, accepting, onAccept, onReject, isMuted, onToggleMute, cancelledLabel }) {
   const insets = useSafeAreaInsets();
+  const { height: winH } = useWindowDimensions();
   const [expanded, setExpanded] = useState(true);
   if (!visible || !order) return null;
   const items = Array.isArray(order.items) ? order.items : [];
@@ -75,8 +76,8 @@ export default function NewOrderPopup({ visible, order, queueLength = 0, countdo
 
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={() => {}}>
-      <View style={styles.backdrop}>
-        <View style={[styles.sheet, { marginBottom: Math.max(insets.bottom, 12) }]}>
+      <View style={[styles.backdrop, styles.center, { paddingTop: insets.top + 16, paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
+        <View style={[styles.sheet, { maxHeight: winH - insets.top - insets.bottom - 64 }]}>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -90,7 +91,7 @@ export default function NewOrderPopup({ visible, order, queueLength = 0, countdo
             </Pressable>
           </View>
 
-          <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ padding: 16 }}>
+          <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12 }} bounces={false}>
             {order.scheduledAt ? (
               <View style={styles.sched}>
                 <View style={styles.schedIcon}>
@@ -165,17 +166,18 @@ export default function NewOrderPopup({ visible, order, queueLength = 0, countdo
               </View>
               <Txt weight={700} style={{ fontSize: 16, color: palette.gray900 }}>₹{total}</Txt>
             </View>
-            <View style={[styles.payTag, { backgroundColor: isCod ? palette.orange50 : palette.green50, borderColor: isCod ? palette.orange200 : palette.green100 }]}>
-              <Txt weight={700} style={{ fontSize: 12, color: isCod ? "#c2410c" : palette.green700 }}>{isCod ? "Cash on Delivery — collect ₹" + total : "Paid Online"}</Txt>
+            <View style={styles.payRow}>
+              <Txt weight={500} style={{ fontSize: 14, color: palette.gray700 }}>Payment</Txt>
+              <Txt weight={600} style={{ fontSize: 14, color: isCod ? "#d97706" : palette.green600 }}>{isCod ? "Cash on Delivery" : "Online"}</Txt>
             </View>
 
             <View style={styles.prep}>
-              <Txt weight={600} style={{ fontSize: 14, color: palette.gray900 }}>Preparation time</Txt>
+              <Txt weight={500} style={{ fontSize: 14, color: palette.gray700 }}>Preparation time</Txt>
               <View style={styles.stepper}>
                 <Pressable onPress={() => setPrepTime(Math.max(1, prepTime - 1))} style={styles.stepBtn} hitSlop={6}>
                   <Minus size={16} color={palette.gray800} />
                 </Pressable>
-                <Txt weight={700} style={{ fontSize: 14, color: palette.gray900, minWidth: 64, textAlign: "center" }}>{prepTime} mins</Txt>
+                <Txt weight={600} style={{ fontSize: 16, color: palette.gray900, minWidth: 64, textAlign: "center" }}>{prepTime} mins</Txt>
                 <Pressable onPress={() => setPrepTime(prepTime + 1)} style={styles.stepBtn} hitSlop={6}>
                   <Plus size={16} color={palette.gray800} />
                 </Pressable>
@@ -183,7 +185,7 @@ export default function NewOrderPopup({ visible, order, queueLength = 0, countdo
             </View>
           </ScrollView>
 
-          <View style={{ padding: 16, paddingTop: 8, gap: 12 }}>
+          <View style={styles.footer}>
             {cancelledLabel ? (
               <View style={styles.cancelled}>
                 <Txt weight={600} style={{ fontSize: 14, color: "#b91c1c" }}>{cancelledLabel}</Txt>
@@ -252,27 +254,30 @@ export function ReasonSheet({ visible, title, reasons = REJECT_REASONS, value, o
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
-  sheet: { marginHorizontal: 12, backgroundColor: palette.white, borderRadius: 24, overflow: "hidden" },
-  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: palette.gray100 },
-  more: { fontSize: 11, color: rt.primary, backgroundColor: rt.primarySoft, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: "hidden" },
+  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
+  center: { justifyContent: "center", paddingHorizontal: 16 },
+  // web: max-w-md bg-white rounded-[2rem] p-1, header / scrolling content / fixed footer
+  sheet: { width: "100%", maxWidth: 448, alignSelf: "center", backgroundColor: palette.white, borderRadius: 32, overflow: "hidden", padding: 4, elevation: 12 },
+  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: palette.gray200 },
+  more: { fontSize: 11, color: palette.white, backgroundColor: palette.red500, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: "hidden" },
+  payRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 4, marginBottom: 8 },
+  footer: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 12, borderTopWidth: 1, borderTopColor: palette.gray200, backgroundColor: palette.white },
   iconBtn: { padding: 8, borderRadius: 8 },
   sched: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: palette.green50, borderWidth: 1, borderColor: palette.green100, borderRadius: 12, padding: 12, marginBottom: 12 },
   schedIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: palette.green100, alignItems: "center", justifyContent: "center" },
   note: { marginBottom: 12, backgroundColor: palette.blue50, borderWidth: 1, borderColor: "#bfdbfe", borderRadius: 8, padding: 10 },
-  accordion: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, borderTopWidth: 1, borderBottomWidth: 1, borderColor: palette.gray100 },
+  accordion: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 6, borderBottomWidth: 1, borderColor: palette.gray200 },
   vegDot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
   cutlery: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 8, padding: 8, marginBottom: 8 },
-  total: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, borderTopWidth: 1, borderColor: palette.gray100 },
-  payTag: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, alignSelf: "flex-start", marginBottom: 12 },
-  prep: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 8 },
-  stepper: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: palette.gray200, borderRadius: 10 },
-  stepBtn: { padding: 8 },
-  slider: { height: 56, borderRadius: 16, backgroundColor: "#1e3a8a", overflow: "hidden", justifyContent: "center", paddingHorizontal: 8 },
+  total: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 6, marginBottom: 8, borderTopWidth: 1, borderBottomWidth: 1, borderColor: palette.gray200 },
+  prep: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 4 },
+  stepper: { flexDirection: "row", alignItems: "center", gap: 8 },
+  stepBtn: { padding: 6, borderRadius: 999, backgroundColor: palette.gray100 },
+  slider: { height: 56, borderRadius: 16, backgroundColor: palette.gray900, overflow: "hidden", justifyContent: "center", paddingHorizontal: 8 },
   sliderFill: { position: "absolute", top: 0, bottom: 0, left: 0, backgroundColor: palette.blue600 },
   sliderLabel: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", paddingHorizontal: 60 },
   handle: { width: HANDLE, height: 40, borderRadius: 12, backgroundColor: palette.white, alignItems: "center", justifyContent: "center", elevation: 3 },
-  rejectBtn: { height: 46, borderRadius: 14, borderWidth: 1, borderColor: "#fecaca", backgroundColor: palette.red50, alignItems: "center", justifyContent: "center" },
+  rejectBtn: { height: 44, borderRadius: 8, borderWidth: 2, borderColor: palette.red500, backgroundColor: palette.white, alignItems: "center", justifyContent: "center" },
   cancelled: { borderRadius: 12, borderWidth: 1, borderColor: "#fecaca", backgroundColor: palette.red50, paddingHorizontal: 16, paddingVertical: 12 },
   reasonSheet: { backgroundColor: palette.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
   reasonRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: palette.gray200 },

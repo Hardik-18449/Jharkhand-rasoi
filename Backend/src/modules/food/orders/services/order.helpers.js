@@ -461,6 +461,8 @@ export async function notifyRestaurantNewOrder(orderDoc) {
         title: "New order received",
         body: `Order #${orderDoc.order_id || orderDoc._id} is waiting for review.`,
         sound: "default",
+        androidChannelId: "new_orders",
+        androidSound: "restaurant_order_ring",
         data: {
           type: "new_order",
           orderId: orderDoc._id.toString(),

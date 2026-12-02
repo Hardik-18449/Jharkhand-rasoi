@@ -17,6 +17,7 @@ const Input = forwardRef(function Input({ style, containerStyle, left, right, la
         {left ? <View style={styles.side}>{left}</View> : null}
         <TextInput
           ref={ref}
+          maxFontSizeMultiplier={1.15}
           placeholderTextColor={palette.gray400}
           onFocus={(e) => {
             setFocused(true);

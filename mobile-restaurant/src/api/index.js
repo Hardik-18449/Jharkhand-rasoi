@@ -157,6 +157,27 @@ export const restaurantAPI = {
     return restaurantClient.post("/food/restaurant/profile/cover-images", fd);
   },
 
+  /** Generic media upload (web uploadAPI.uploadMedia) — `file` is a RN file object { uri, name, type }. Tries /uploads/image then /uploads/single. */
+  uploadMedia: async (file, options = {}) => {
+    if (!file) throw new Error("File is required for upload");
+    let lastError = null;
+    for (const path of ["/uploads/image", "/uploads/single"]) {
+      const fd = new FormData();
+      fd.append("file", file);
+      if (options.folder) fd.append("folder", options.folder);
+      try {
+        return await restaurantClient.post(path, fd, { timeout: 300000 });
+      } catch (e) {
+        lastError = e;
+        if (e?.response?.status && e.response.status !== 404) throw e;
+      }
+    }
+    throw lastError;
+  },
+  /** POST /food/restaurant/register — multipart onboarding submit (web Onboarding.jsx step 3). */
+  register: (formData) => restaurantClient.post("/food/restaurant/register", formData, { timeout: 300000 }),
+  submitFeedbackExperience: (body = {}) => restaurantClient.post("/food/restaurant/feedback-experience", body ?? {}),
+
   getCategories: (params = {}) => restaurantClient.get("/food/restaurant/categories", { params: { compact: true, limit: 1000, ...params } }),
   getAllCategories: (params = {}) => restaurantClient.get("/food/restaurant/categories", { params: { includeInactive: true, withCounts: true, limit: 1000, ...params } }),
   createCategory: (body) => restaurantClient.post("/food/restaurant/categories", body ?? {}),
@@ -272,6 +293,11 @@ export const notificationAPI = {
   markAsRead: (id, config = {}) => restaurantClient.patch(`/food/notifications/${String(id)}/read`, {}, config),
   dismiss: (id, config = {}) => restaurantClient.delete(`/food/notifications/${String(id)}`, config),
   dismissAll: (config = {}) => restaurantClient.delete("/food/notifications/inbox/all", config),
+};
+
+export const zoneAPI = {
+  detectZone: (lat, lng) => userClient.get("/food/zones/detect", { params: { lat, lng } }),
+  getPublicZones: (params = {}, config = {}) => userClient.get("/food/zones/public", { params: params ?? {}, ...config }),
 };
 
 export const publicAPI = {

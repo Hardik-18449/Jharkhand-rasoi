@@ -1004,7 +1004,7 @@ export default function Home() {
       clearTimeout(timeout);
       clearTimeout(timeout2);
     };
-  }, [activeTab]);
+  }, [activeTab, festVideoActive]);
 
   // Simple filter toggle function
   const toggleFilter = (filterId) => {
@@ -2155,7 +2155,7 @@ export default function Home() {
           {/* Decoupled Dark Background - Dynamic height based on actual components to prevent clipping sticky elements while covering properly */}
           <div 
              className="md:hidden absolute top-0 left-0 right-0 overflow-hidden rounded-b-[28px] bg-gradient-to-b from-amber-400 via-[#FEC600] to-yellow-400 pointer-events-none z-0 transition-all duration-300 [transform:translateZ(0)] [mask-image:-webkit-radial-gradient(white,black)]"
-             style={{ height: festVideoActive ? '360px' : (headerBgHeight > 0 ? `${headerBgHeight}px` : (activeTab === 'food' ? '300px' : '140px')) }}
+             style={{ height: headerBgHeight > 0 ? `${headerBgHeight}px` : festVideoActive ? '372px' : (activeTab === 'food' ? '300px' : '140px') }}
           >
             {festVideoActive && (
               <div className="absolute inset-0 z-0 overflow-hidden bg-slate-900 pointer-events-auto">
@@ -2191,7 +2191,8 @@ export default function Home() {
                     />
                   );
                 })}
-                <div className="absolute inset-0 bg-black/20 z-[3]" />
+                {/* Dark fade at the top keeps the white location/bell row readable over any banner */}
+                <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/70 via-black/30 to-transparent z-[3]" />
               </div>
             )}
           </div>

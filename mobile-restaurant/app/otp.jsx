@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 34, color: rt.primary, letterSpacing: -0.5, marginBottom: 12 },
   sub: { fontSize: 15, color: palette.gray500, textAlign: "center", lineHeight: 22 },
   otpRow: { flexDirection: "row", justifyContent: "space-between", gap: 8, marginBottom: 32 },
-  otpBox: { flex: 1, height: 58, borderRadius: 16, backgroundColor: palette.gray50, borderWidth: 2, borderColor: "transparent", textAlign: "center", fontFamily: fonts.extrabold, fontSize: 22, color: palette.gray900 },
+  otpBox: { flex: 1, height: 58, paddingVertical: 0, paddingHorizontal: 0, textAlignVertical: "center", includeFontPadding: false, lineHeight: 28, borderRadius: 16, backgroundColor: palette.gray50, borderWidth: 2, borderColor: "transparent", textAlign: "center", fontFamily: fonts.extrabold, fontSize: 22, color: palette.gray900 },
   otpBoxFilled: { borderColor: rt.border, backgroundColor: rt.primarySoft },
   btn: { height: 58, borderRadius: 16, backgroundColor: rt.primary, alignItems: "center", justifyContent: "center" },
   resendWait: { fontSize: 10, color: palette.gray400, letterSpacing: 1.5 },

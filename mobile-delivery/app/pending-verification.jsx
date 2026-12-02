@@ -4,18 +4,16 @@
  * (deviation D1 in CONVERSION_CHECKLIST.md) — this screen explains that and opens the web page.
  */
 import React, { useEffect, useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AlertCircle, Clock3, ShieldCheck, ExternalLink } from "lucide-react-native";
+import { AlertCircle, Clock3, ShieldCheck, UserPlus } from "lucide-react-native";
 import Txt from "../src/components/ui/Txt";
 import { deliveryAPI } from "../src/api";
 import { clearModuleAuth, getModuleToken } from "../src/auth/session";
 import { localStore } from "../src/utils/storage";
-import { BACKEND_ORIGIN } from "../src/config";
 import { palette, rt } from "../src/theme";
 
-const ONBOARDING_URL = `${BACKEND_ORIGIN}/food/delivery/signup/details`;
 
 export default function VerificationPendingScreen() {
   const router = useRouter();
@@ -60,7 +58,7 @@ export default function VerificationPendingScreen() {
   const kicker = needsWebOnboarding ? "Registration Required" : isRejected ? "Registration Rejected" : "Verification Pending";
   const title = needsWebOnboarding ? "Complete Registration" : isRejected ? "Action Required" : "Under Review";
   const body = needsWebOnboarding
-    ? "Your delivery partner registration isn't complete yet. Finish the registration form (personal details, vehicle, documents and bank details) on the Jharkhand Rasoi website, then log in here."
+    ? "Your delivery partner registration isn't complete yet. Fill in your personal and vehicle details and upload your documents to finish registering."
     : isRejected
       ? "Your delivery partner registration was not approved. Please review the reason below and try again."
       : "Jharkhand Rasoi received your onboarding details successfully. Our team will verify your documents soon.";
@@ -70,7 +68,7 @@ export default function VerificationPendingScreen() {
     <ScrollView style={{ flex: 1, backgroundColor: "#f8fafc" }} contentContainerStyle={[styles.wrap, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 }]}>
       <View style={styles.card}>
         <View style={[styles.iconBox, { backgroundColor: isRejected ? palette.red50 : needsWebOnboarding ? rt.primarySoft : "#fffbeb" }]}>
-          {isRejected ? <AlertCircle size={40} color={tone} /> : needsWebOnboarding ? <ExternalLink size={36} color={tone} /> : <Clock3 size={40} color={tone} />}
+          {isRejected ? <AlertCircle size={40} color={tone} /> : needsWebOnboarding ? <UserPlus size={36} color={tone} /> : <Clock3 size={40} color={tone} />}
         </View>
         <Txt weight={900} style={[styles.kicker, { color: tone }]}>{kicker.toUpperCase()}</Txt>
         <Txt weight={900} family="outfit" style={styles.title}>{title}</Txt>
@@ -98,7 +96,7 @@ export default function VerificationPendingScreen() {
         ) : null}
 
         {needsWebOnboarding || isRejected ? (
-          <Pressable onPress={() => Linking.openURL(ONBOARDING_URL)} style={[styles.btn, { backgroundColor: isRejected ? palette.red600 : rt.primary }]}>
+          <Pressable onPress={() => router.push({ pathname: "/signup/details", params: { phone: pendingPhone } })} style={[styles.btn, { backgroundColor: isRejected ? palette.red600 : rt.primary }]}>
             <Txt weight={700} style={styles.btnText}>{isRejected ? "Retry Registration" : "Open Registration Form"}</Txt>
           </Pressable>
         ) : null}

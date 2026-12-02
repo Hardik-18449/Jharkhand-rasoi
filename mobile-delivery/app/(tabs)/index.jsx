@@ -13,6 +13,7 @@ import { AlertTriangle, Bell, Clock, Navigation2, Phone, Plus, Minus, Target, Us
 import Txt from "../../src/components/ui/Txt";
 import { deliveryAPI } from "../../src/api";
 import { addAppListener } from "../../src/utils/events";
+import { consumePendingOfferOpen } from "../../src/push/notifications";
 import { toast } from "../../src/utils/toast";
 import useNotificationInbox from "../../src/hooks/useNotificationInbox";
 import { useDeliveryStore } from "../../src/delivery/store";
@@ -201,20 +202,31 @@ export default function HomeScreen() {
       A.setIncomingOrders((prev) => offers.reduce((acc, of) => upsertIncomingOrderInQueue(acc, of), prev));
       A.setSelectedIncomingId((prev) => prev || getOrderMongoId(offers[0]) || getOrderAcceptId(offers[0]));
     });
-    const b = addAppListener("delivery-open-order-modal", (e) => {
-      const id = e?.detail?.orderMongoId || e?.detail?.orderId;
-      if (id) {
-        A.setSelectedIncomingId(id);
-        deliveryAPI
-          .getOrderDetails(id)
-          .then((res) => {
-            const raw = res?.data?.data?.order || res?.data?.data;
-            if (raw && (raw._id || raw.orderId)) A.setIncomingOrders((prev) => upsertIncomingOrderInQueue(prev, normalizeIncomingOrder(raw)));
-          })
-          .catch(() => {});
-      }
+    // Push tap → show that offer, but only while it is still open for riders (same status check as the
+    // available-orders poll below); a taken / cancelled order is not shown.
+    const openOffer = (detail) => {
+      const id = detail?.orderMongoId || detail?.orderId;
+      if (!id) return;
+      deliveryAPI
+        .getOrderDetails(id)
+        .then((res) => {
+          const raw = res?.data?.data?.order || res?.data?.data;
+          if (!raw || !(raw._id || raw.orderId)) return;
+          const o = normalizeIncomingOrder(raw);
+          const open = ["unassigned", "assigned"].includes(String(o?.dispatch?.status || raw?.dispatch?.status || "unassigned").toLowerCase()) && ["confirmed", "preparing", "ready_for_pickup", "ready"].includes(String(o?.orderStatus || o?.status || "").toLowerCase());
+          if (!open) {
+            toast.info("This order is no longer available.");
+            return;
+          }
+          A.setIncomingOrders((prev) => upsertIncomingOrderInQueue(prev, o));
+          A.setSelectedIncomingId(getOrderMongoId(o) || id);
+        })
+        .catch(() => {});
       setMinimized(false);
-    });
+    };
+    const b = addAppListener("delivery-open-order-modal", (e) => openOffer(e?.detail));
+    const pending = consumePendingOfferOpen();
+    if (pending) openOffer(pending);
     return () => {
       a();
       b();

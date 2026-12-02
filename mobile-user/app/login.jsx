@@ -671,7 +671,8 @@ const styles = StyleSheet.create({
   primaryBtnText: { color: palette.black, fontSize: 16 },
   otpError: { color: palette.red600, fontSize: 15, textAlign: "center", letterSpacing: 0.5, marginTop: -28, marginBottom: -8 },
   otpRow: { flexDirection: "row", justifyContent: "center", gap: 8 },
-  otpBox: { width: 44, height: 52, textAlign: "center", fontSize: 22, fontFamily: fonts.extrabold, backgroundColor: palette.gray50, borderWidth: 2, borderColor: palette.gray300, borderRadius: 16, color: palette.gray900 },
+  // Android TextInput adds default vertical padding + font padding (Poppins has a tall ascent) → digits sat high and were clipped.
+  otpBox: { width: 44, height: 52, paddingVertical: 0, paddingHorizontal: 0, textAlign: "center", textAlignVertical: "center", includeFontPadding: false, fontSize: 22, lineHeight: 28, fontFamily: fonts.bold, backgroundColor: palette.gray50, borderWidth: 2, borderColor: palette.gray300, borderRadius: 16, color: palette.gray900 },
   otpBoxBlocked: { opacity: 0.5, borderColor: palette.red400, backgroundColor: palette.red50, color: "#991b1b" },
   resendMuted: { fontSize: 12, color: palette.gray400, letterSpacing: 0.5 },
   blockBox: { alignSelf: "center", paddingHorizontal: 24, paddingVertical: 10, backgroundColor: palette.red50, borderRadius: 12, borderWidth: 1, borderColor: palette.red100, marginTop: 4, alignItems: "center" },

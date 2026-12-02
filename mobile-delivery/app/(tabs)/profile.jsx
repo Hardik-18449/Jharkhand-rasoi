@@ -1,25 +1,23 @@
 /**
  * Profile tab — port of DeliveryV2/pages/ProfileV2.jsx: rider card (photo, name, phone, partner id, rating, trips, on-time),
- * menu (personal / vehicle / bank / documents → web, trip history, notifications, support, terms, privacy), log out.
- * Profile editing screens (ProfileDetailsV2 / ProfileBankV2 / ProfileDocsV2) open the web dashboard (deviation D3).
+ * menu (personal / vehicle / bank / documents, trip history, notifications, support, ID card, terms, privacy), log out.
+ * Every row opens a native screen (no web redirects).
  */
 import React, { useEffect, useState } from "react";
-import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { User, Bike, Building2, FileCheck, History, Bell, LifeBuoy, FileText, Shield, LogOut, ChevronRight, ExternalLink, Star, Package, Clock } from "lucide-react-native";
+import { User, Bike, Building2, FileCheck, History, Bell, LifeBuoy, FileText, Shield, LogOut, ChevronRight, Star, Package, Clock } from "lucide-react-native";
 import Txt from "../../src/components/ui/Txt";
 import Spinner from "../../src/components/ui/Spinner";
 import { deliveryAPI } from "../../src/api";
 import { clearModuleAuth, getModuleFcmToken } from "../../src/auth/session";
 import { useDeliveryStore } from "../../src/delivery/store";
 import { stopTracking } from "../../src/delivery/locationTracking";
-import { BACKEND_ORIGIN } from "../../src/config";
 import { toast } from "../../src/utils/toast";
 import { palette, dv } from "../../src/theme";
 
 const avatar = require("../../assets/images/delivery_avatar.jpg");
-const WEB = `${BACKEND_ORIGIN}/food/delivery`;
 
 export default function ProfileTab() {
   const router = useRouter();
@@ -62,14 +60,14 @@ export default function ProfileTab() {
   const partnerId = profile?._id ? `JR-${String(profile._id).slice(-6).toUpperCase()}` : profile?.id ? `JR-${String(profile.id).slice(-6).toUpperCase()}` : "JR-DP";
   const photo = profile?.profileImage?.url || (typeof profile?.profileImage === "string" ? profile.profileImage : null) || profile?.profilePhoto || profile?.documents?.photo;
   const rows = [
-    { label: "Personal Information", sub: profile?.phone || "", Icon: User, web: "/profile/details" },
-    { label: "Vehicle Details", sub: profile?.vehicleType ? `${String(profile.vehicleType).toUpperCase()} • ${profile?.vehicleNumber || "Registered"}` : "Motorcycle / Electric", Icon: Bike, web: "/profile/details" },
-    { label: "Bank Details", sub: "Payout account", Icon: Building2, web: "/profile/bank" },
-    { label: "Document Verification", sub: "Verified", Icon: FileCheck, web: "/profile/documents" },
+    { label: "Personal Information", sub: profile?.phone || "", Icon: User, route: "/profile/details" },
+    { label: "Vehicle Details", sub: profile?.vehicleType ? `${String(profile.vehicleType).toUpperCase()} • ${profile?.vehicleNumber || "Registered"}` : "Motorcycle / Electric", Icon: Bike, route: "/profile/details" },
+    { label: "Bank Details", sub: "Payout account", Icon: Building2, route: "/profile/bank" },
+    { label: "Document Verification", sub: "Verified", Icon: FileCheck, route: "/profile/documents" },
     { label: "Trip History", sub: "Your delivery milestones", Icon: History, route: "/history" },
     { label: "Notifications", sub: "Admin updates & alerts", Icon: Bell, route: "/notifications" },
-    { label: "Help & Support", sub: "Raise a ticket", Icon: LifeBuoy, web: "/help/tickets" },
-    { label: "Rider ID Card", sub: "Show at restaurants", Icon: FileText, web: "/help/id-card" },
+    { label: "Help & Support", sub: "Raise a ticket", Icon: LifeBuoy, route: "/help/tickets" },
+    { label: "Rider ID Card", sub: "Show at restaurants", Icon: FileText, route: "/help/id-card" },
     { label: "Terms & Conditions", sub: "Delivery terms and legal notice", Icon: FileText, route: "/terms" },
     { label: "Privacy Policy", sub: "How we use your data", Icon: Shield, route: "/privacy" },
   ];
@@ -111,7 +109,7 @@ export default function ProfileTab() {
 
         <View style={styles.menu}>
           {rows.map((r, i) => (
-            <Pressable key={r.label} onPress={() => (r.route ? router.push(r.route) : Linking.openURL(`${WEB}${r.web}`))} style={({ pressed }) => [styles.row, i > 0 && styles.rowBorder, pressed && { backgroundColor: palette.gray50 }]}>
+            <Pressable key={r.label} onPress={() => router.push(r.route)} style={({ pressed }) => [styles.row, i > 0 && styles.rowBorder, pressed && { backgroundColor: palette.gray50 }]}>
               <View style={styles.rowIcon}>
                 <r.Icon size={18} color={dv.accent} />
               </View>
@@ -119,14 +117,7 @@ export default function ProfileTab() {
                 <Txt weight={700} style={{ fontSize: 14, color: palette.gray900 }}>{r.label}</Txt>
                 {r.sub ? <Txt numberOfLines={1} style={{ fontSize: 11, color: palette.gray500 }}>{r.sub}</Txt> : null}
               </View>
-              {r.web ? (
-                <View style={styles.webTag}>
-                  <ExternalLink size={11} color={palette.gray500} />
-                  <Txt weight={600} style={{ fontSize: 10, color: palette.gray500 }}>Web</Txt>
-                </View>
-              ) : (
-                <ChevronRight size={16} color={palette.gray400} />
-              )}
+              <ChevronRight size={16} color={palette.gray400} />
             </Pressable>
           ))}
         </View>
@@ -171,7 +162,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
   rowBorder: { borderTopWidth: 1, borderTopColor: palette.gray50 },
   rowIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: dv.primarySoft, alignItems: "center", justifyContent: "center" },
-  webTag: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: palette.gray100 },
   logout: { height: 52, borderRadius: 18, borderWidth: 1, borderColor: "#fecaca", backgroundColor: palette.red50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", padding: 20 },
   dialog: { backgroundColor: palette.white, borderRadius: 20, padding: 20 },

@@ -24,7 +24,7 @@ import "../src/delivery/locationTracking";
 import ErrorBoundary from "../src/components/ErrorBoundary";
 import AppSplash from "../src/components/AppSplash";
 import { toastConfig } from "../src/components/ToastConfig";
-import { attachNotificationListeners, attachTokenRefreshListener, registerPushDevice } from "../src/push/notifications";
+import { attachNotificationListeners, attachTokenRefreshListener, ensureAndroidChannel, registerPushDevice } from "../src/push/notifications";
 import { loadBusinessSettings } from "../src/utils/businessSettings";
 import { palette } from "../src/theme";
 
@@ -42,6 +42,8 @@ function AppServices() {
         if (isModuleAuthenticated()) router.push(path);
       } catch {}
     };
+    // Channels must exist before the first push arrives (closed-app pushes are drawn by Android on their channel).
+    ensureAndroidChannel();
     const offListeners = attachNotificationListeners(navigate);
     const offRefresh = attachTokenRefreshListener();
     return () => {
