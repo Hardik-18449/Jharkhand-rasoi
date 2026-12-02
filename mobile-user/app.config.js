@@ -12,7 +12,7 @@ module.exports = {
     userInterfaceStyle: "light",
     newArchEnabled: true,
     splash: {
-      image: "./assets/splash-icon.png",
+      image: "./assets/splash-blank.png",
       resizeMode: "contain",
       backgroundColor: "#ffffff",
     },
@@ -81,10 +81,12 @@ module.exports = {
         "expo-splash-screen",
         {
           backgroundColor: "#ffffff",
-          image: "./assets/splash-icon.png",
+          // Transparent image: Android's own launch screen is a plain white flash, the app's animated splash
+          // (src/components/AppSplash.jsx) is the only splash the user sees.
+          image: "./assets/splash-blank.png",
           imageWidth: 200,
           resizeMode: "contain",
-          dark: { backgroundColor: "#ffffff", image: "./assets/splash-icon.png" },
+          dark: { backgroundColor: "#ffffff", image: "./assets/splash-blank.png" },
         },
       ],
       "expo-font",
